@@ -105,8 +105,12 @@ jobs:
           exe_name = info["CFBundleExecutable"]
           exe = os.path.join(app, exe_name)
           assert os.path.isfile(exe), f"missing executable {exe}"
-          mode = os.stat(exe).st_mode
-          assert mode & stat.S_IXUSR, f"executable bit missing: {oct(mode)}"
+          with zipfile.ZipFile(ipa) as zf:
+              exe_info = zf.getinfo(f"Payload/Liudesk.app/{exe_name}")
+              stored_mode = (exe_info.external_attr >> 16) & 0o7777
+          print("stored executable mode", oct(stored_mode), "create_system", exe_info.create_system)
+          assert exe_info.create_system == 3, f"zip is not Unix-created: {exe_info.create_system}"
+          assert stored_mode & 0o111, f"executable bit missing in zip: {oct(stored_mode)}"
           file_out = subprocess.check_output(["file", exe], text=True).strip()
           print(file_out)
           assert "Mach-O 64-bit" in file_out and "arm64" in file_out, file_out
