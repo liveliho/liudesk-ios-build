@@ -18,6 +18,7 @@
 		A10000000000000000000009 /* DeviceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* DeviceStore.swift */; };
 		A1000000000000000000000A /* DawnGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001A /* DawnGlass.swift */; };
 		A1000000000000000000000B /* DawnSprings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001B /* DawnSprings.swift */; };
+		A1000000000000000000000C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001D /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -34,6 +35,7 @@
 		A1000000000000000000001A /* DawnGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DawnGlass.swift; sourceTree = "<group>"; };
 		A1000000000000000000001B /* DawnSprings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DawnSprings.swift; sourceTree = "<group>"; };
 		A1000000000000000000001C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1000000000000000000001D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -52,6 +54,7 @@
 			children = (
 				A10000000000000000000031 /* Sources */,
 				A1000000000000000000001C /* Info.plist */,
+				A1000000000000000000001D /* Assets.xcassets */,
 				A10000000000000000000032 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -149,6 +152,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1000000000000000000000C /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -215,6 +219,7 @@
 		A10000000000000000000072 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -238,6 +243,7 @@
 		A10000000000000000000073 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;

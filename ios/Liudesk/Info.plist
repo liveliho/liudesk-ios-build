@@ -4,6 +4,12 @@
 <dict>
   <key>CFBundleDevelopmentRegion</key>
   <string>zh_CN</string>
+  <key>CFBundleExecutable</key>
+  <string>$(EXECUTABLE_NAME)</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
   <key>CFBundleDisplayName</key>
   <string>Liudesk</string>
   <key>CFBundleIdentifier</key>

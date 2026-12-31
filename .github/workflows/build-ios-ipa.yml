@@ -25,6 +25,13 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks
 
+      - name: Decode AppIcon
+        run: |
+          mkdir -p ios/Liudesk/Assets.xcassets/AppIcon.appiconset
+          base64 -D -i ios/Liudesk/AppIcon-1024.png.b64 -o ios/Liudesk/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          file ios/Liudesk/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          sips -g pixelWidth -g pixelHeight -g hasAlpha ios/Liudesk/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
       - name: Build Release iphoneos (unsigned)
         run: |
           xcodebuild \
@@ -40,15 +47,84 @@ jobs:
 
       - name: Package Liudesk.ipa
         run: |
+          APP=build/DerivedData/Build/Products/Release-iphoneos/Liudesk.app
+          chmod +x "$APP/Liudesk"
           mkdir -p build/Payload
-          cp -R build/DerivedData/Build/Products/Release-iphoneos/Liudesk.app build/Payload/
-          (cd build && zip -r -9 ../Liudesk.ipa Payload)
+          rm -rf build/Payload/Liudesk.app
+          cp -R "$APP" build/Payload/
+          rm -f Liudesk.ipa
+          (cd build && zip -r -y -9 -X ../Liudesk.ipa Payload)
           ls -lh Liudesk.ipa
           unzip -t Liudesk.ipa
           shasum -a 256 Liudesk.ipa > Liudesk.ipa.sha256
           cat Liudesk.ipa.sha256
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos || true
+
+      - name: Validate Liudesk.ipa
+        run: |
+          python3 - << 'PY'
+          import os, plistlib, stat, struct, subprocess, zipfile, tempfile, shutil
+
+          ipa = "Liudesk.ipa"
+          tmp = tempfile.mkdtemp()
+          with zipfile.ZipFile(ipa) as zf:
+              bad = zf.testzip()
+              assert bad is None, f"corrupt zip member: {bad}"
+              names = zf.namelist()
+              print("zip members:", names)
+              for info in zf.infolist():
+                  # ZIP64 uses extra field id 0x0001, or version needed 45
+                  extra = info.extra or b""
+                  i = 0
+                  while i + 4 <= len(extra):
+                      eid, esz = struct.unpack_from("<HH", extra, i)
+                      assert eid != 0x0001, f"ZIP64 extra field in {info.filename}"
+                      i += 4 + esz
+                  assert info.extract_version < 45, f"ZIP64 version needed {info.extract_version} for {info.filename}"
+              zf.extractall(tmp)
+
+          app = os.path.join(tmp, "Payload", "Liudesk.app")
+          plist_path = os.path.join(app, "Info.plist")
+          with open(plist_path, "rb") as f:
+              info = plistlib.load(f)
+
+          print("CFBundleExecutable =", info.get("CFBundleExecutable"))
+          print("CFBundlePackageType =", info.get("CFBundlePackageType"))
+          print("CFBundleInfoDictionaryVersion =", info.get("CFBundleInfoDictionaryVersion"))
+          print("CFBundleIdentifier =", info.get("CFBundleIdentifier"))
+          print("CFBundleIconName =", info.get("CFBundleIconName"))
+          print("CFBundleIcons =", info.get("CFBundleIcons"))
+          print("CFBundleIcons~ipad =", info.get("CFBundleIcons~ipad"))
+
+          assert info.get("CFBundleExecutable") == "Liudesk", info.get("CFBundleExecutable")
+          assert info.get("CFBundlePackageType") == "APPL", info.get("CFBundlePackageType")
+          assert info.get("CFBundleIdentifier") == "app.liudesk.ios", info.get("CFBundleIdentifier")
+          assert info.get("CFBundleInfoDictionaryVersion") == "6.0", info.get("CFBundleInfoDictionaryVersion")
+
+          exe_name = info["CFBundleExecutable"]
+          exe = os.path.join(app, exe_name)
+          assert os.path.isfile(exe), f"missing executable {exe}"
+          mode = os.stat(exe).st_mode
+          assert mode & stat.S_IXUSR, f"executable bit missing: {oct(mode)}"
+          file_out = subprocess.check_output(["file", exe], text=True).strip()
+          print(file_out)
+          assert "Mach-O 64-bit" in file_out and "arm64" in file_out, file_out
+
+          assets = os.path.join(app, "Assets.car")
+          assert os.path.isfile(assets), "Assets.car missing"
+          print("Assets.car bytes", os.path.getsize(assets))
+          icons = [n for n in os.listdir(app) if n.startswith("AppIcon")]
+          print("AppIcon files:", icons)
+          assert info.get("CFBundleIcons") or info.get("CFBundleIconName") or icons, "no app icon metadata"
+
+          # local file header signature check
+          with open(ipa, "rb") as f:
+              data = f.read(4)
+          assert data == b"PK\x03\x04", data
+          print("IPA validation passed")
+          shutil.rmtree(tmp)
+          PY
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
