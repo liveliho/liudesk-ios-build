@@ -1,0 +1,66 @@
+name: Build Liudesk iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          echo "Available Xcode installations:"
+          ls -d /Applications/Xcode*.app
+          NEWEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Selecting: $NEWEST_XCODE"
+          sudo xcode-select -s "$NEWEST_XCODE/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Build Release iphoneos (unsigned)
+        run: |
+          xcodebuild \
+            -project ios/Liudesk/Liudesk.xcodeproj \
+            -scheme Liudesk \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package Liudesk.ipa
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/Liudesk.app build/Payload/
+          (cd build && zip -r -9 ../Liudesk.ipa Payload)
+          ls -lh Liudesk.ipa
+          unzip -t Liudesk.ipa
+          shasum -a 256 Liudesk.ipa > Liudesk.ipa.sha256
+          cat Liudesk.ipa.sha256
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Liudesk-iOS-IPA
+          path: |
+            Liudesk.ipa
+            Liudesk.ipa.sha256
+
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create ios-latest Liudesk.ipa Liudesk.ipa.sha256 \
+            --title "Liudesk iOS IPA" \
+            --notes "Unsigned iOS IPA built by GitHub Actions" \
+            --clobber
