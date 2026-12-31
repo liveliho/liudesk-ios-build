@@ -47,6 +47,8 @@ jobs:
           unzip -t Liudesk.ipa
           shasum -a 256 Liudesk.ipa > Liudesk.ipa.sha256
           cat Liudesk.ipa.sha256
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos || true
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -60,7 +62,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          gh release delete ios-latest --yes --cleanup-tag 2>/dev/null || true
           gh release create ios-latest Liudesk.ipa Liudesk.ipa.sha256 \
             --title "Liudesk iOS IPA" \
-            --notes "Unsigned iOS IPA built by GitHub Actions" \
-            --clobber
+            --notes "Unsigned iOS IPA built by GitHub Actions"
